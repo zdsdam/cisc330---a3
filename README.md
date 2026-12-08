@@ -1,7 +1,7 @@
 # CISC/CMPE 330 Assignment 3
 
-Tasks 1–4 model registration and targeting for the MRI-guided robot in the
-assignment. Lengths are in millimetres and joint angles are in degrees.
+Tasks 1–6 model registration, targeting, needle calibration and marker
+localization for the MRI-guided robot in the assignment. Lengths are in millimetres and joint angles are in degrees.
 
 ## Run the verification
 
@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python -m unittest -v
 ~~~
 
-Each passing test shows `ok`. The full suite should end with `Ran 10 tests`
+Each passing test shows `ok`. The full suite should end with `Ran 21 tests`
 and `OK`. The tests print expected and computed values, use an absolute
 comparison tolerance of $10^{-9}$, and exit nonzero on failure.
 
@@ -26,6 +26,15 @@ python -m unittest -v test_robot.RegistrationTests   # Task 1
 python -m unittest -v test_robot.WorkspaceTests      # Task 2
 python -m unittest -v test_robot.KinematicsTests     # Task 3
 python -m unittest -v test_robot.TargetingErrorTests # Task 4
+python -m unittest -v test_needle_calibration         # Task 5
+python -m unittest -v test_marker_localization        # Task 6
+~~~
+
+To regenerate the Task 5 and Task 6 result tables and figures in `figures/`:
+
+~~~sh
+python needle_calibration.py
+python marker_localization.py
 ~~~
 
 ## 1. MRI-to-robot transform (13 points)
@@ -194,9 +203,109 @@ At equality the lesion just touches the ablation boundary internally.
 evaluates to **3.0 mm**, which the test verifies and Task 7 can import as its
 targeting-error limit.
 
+## 5. Needle calibration (19 points)
+
+**Motion sequence.** With the robot at home in the scanner, for each pose
+$(t,\theta)$ in $(0,0^\circ)$, $(0,+30^\circ)$, $(0,-30^\circ)$ and
+$(10,0^\circ)$, retract the needle, then insert it from $d=0$ to $60$ mm in
+$0.5$ mm steps, localizing M1–M4 at every step. The needle spins $360^\circ$
+per $5$ mm of travel $L=\sqrt2\,d$, so a bent needle's tip circles the ideal
+line on a widening helix. A $0.5$ mm depth step is about 7 samples per turn,
+enough to see the whole circle. Steps of exactly one turn would freeze the
+bend direction and make the tip path look like a straight line at the wrong
+angle. Depth $60$ mm passes the $50$ mm / $2.5$ mm faulty-needle threshold.
+The extra poses stay inside the Task 2 ranges and check that the trajectory
+moves rigidly with the robot.
+
+**Method.** For each observation, register M1–M3 with Task 1 and map M4 into
+the end-effector frame. Fit the helix model by least squares:
+
+$$
+\text{tip} = p_0 + L\,n + k\,d^2(\cos\varphi\,u + \sin\varphi\,v),\qquad
+\varphi = 2\pi L/5 + \varphi_0,
+$$
+
+with exit point $p_0$, unit needle direction $n$, deflection coefficient $k$
+and one phase $\varphi_0$ per pose. The central angle is $\arccos(n\cdot z)$.
+The deflection at each sample is the tip's offset from the central line
+projected onto the spin direction. Averaging it over each needle turn and
+fitting $c\,d^p$ checks the quadratic law without assuming it.
+
+**Simulation and results.** `simulate_observations` places the robot at home
+with $F_{\mathrm{robot}}=F_{\mathrm{MRI}}$, a $45^\circ$ needle and
+deflection $0.001\,d^2$. `python needle_calibration.py` prints:
+
+| Run | Straight-line fit angle | Helix fit angle | $k$ | Power $p$ | Deflection at 50 mm |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ground truth | | 45° | 0.001 | 2 | 2.500 mm |
+| Noise-free | 45.116° | 45.000° | 0.001000 | 1.998 | 2.500 mm |
+| Marker noise σ = 0.25 mm | 45.112° | 44.974° | 0.001014 | 1.954 | 2.536 mm |
+| Marker noise σ = 0.5 mm | 45.144° | 44.948° | 0.001031 | 1.905 | 2.578 mm |
+| One-turn depth steps | 44.365° | 45.000° | 0.001000 | 1.998 | 2.500 mm |
+
+A plain straight-line fit is biased by the widening helix, while the helix
+model recovers $45^\circ$ and $k=0.001$ exactly without noise.
+[figures/needle_calibration.png](figures/needle_calibration.png) shows the
+tip circling the central line, the measured deflection against
+$0.001\,d^2$, and the angle estimates.
+
+## 6. MRI marker localization (19 points)
+
+**Frequency encoding.** With the x gradient on, frequency encodes x, so the X
+readout is all marker signal projected onto the x axis. Each 5 mm caplet adds
+a peak about five 1 mm samples wide at its x coordinate, and likewise for y
+and z. The three readouts are tied together in two ways. A marker's area
+under its peak is the same in X, Y and Z, because it is the same Gd volume
+seen by the same coil, even though the coil makes markers differ in strength.
+And the markers form a rigid triangle with distinct sides
+$|M_1M_2|=60.0$, $|M_2M_3|=80.6$ and $|M_1M_3|=94.3$ mm.
+
+**Method** ([marker_localization.py](marker_localization.py)).
+
+1. *Peak detection.* Subtract the median baseline, estimate noise from the
+   median absolute deviation, smooth with a 5-sample matched filter that
+   suppresses one-sample spikes, and keep maxima above $3.5\sigma$.
+2. *Association.* Try every assignment of X, Y and Z peaks to M1, M2, M3,
+   allowing markers to share a peak. Score the triangle's side lengths
+   against the robot model, and solve for marker areas so each peak's area
+   equals the sum of its markers. The distinct sides fix the labels. If no
+   assignment fits, a weak marker was missed, so detect again at a lower
+   threshold.
+3. *Rigid refinement.* Fit markers $= R\,M_{\mathrm{robot}} + t$, with one
+   Gaussian peak per marker per axis and a shared area, to all three readouts
+   at once. Overlapping peaks are split by the evidence in the other
+   readouts. Fitting the nine coordinates freely instead let overlapping
+   markers swap or drift by up to 4.5 mm on this data.
+
+**Ground truth.** The robot starts on the MRI frame and is rotated about the
+scanner origin, so the markers move to $R\,M_{\mathrm{robot}}$. Rotations
+about fixed scanner axes compose on the left, so x then y is
+$R_y(30^\circ)R_x(30^\circ)$. The provided file names are used; they list
+the Y and Z cases in the opposite order from the handout.
+
+| Case | Predicted M1, M2, M3 (mm) | Localized M1, M2, M3 (mm) | Errors (mm) | Rotation error |
+| --- | --- | --- | --- | ---: |
+| 1 Ideal home | (0, −60, −100), (0, 0, −100), (0, −10, −20) | (0.79, −60.04, −98.96), (1.62, −0.05, −98.80), (0.74, −10.25, −18.83) | 1.31, 2.01, 1.40 | 0.96° |
+| 2 $R_x(30^\circ)$ | (0, −1.96, −116.60), (0, 50.00, −86.60), (0, 1.34, −22.32) | (1.26, −2.33, −115.06), (1.32, 49.74, −85.24), (1.54, 1.30, −20.79) | 2.03, 1.91, 2.17 | 0.26° |
+| 3 $R_y(30^\circ)R_x(30^\circ)$ | (−58.30, −1.96, −100.98), (−43.30, 50.00, −75.00), (−11.16, 1.34, −19.33) | (−57.08, −2.31, −99.67), (−41.70, 49.74, −74.09), (−11.29, 1.30, −17.27) | 1.82, 1.86, 2.07 | 1.52° |
+| 4 $R_z(15^\circ)R_x(30^\circ)$ | (0.51, −1.89, −116.60), (−12.94, 48.30, −86.60), (−0.35, 1.29, −22.32) | (1.93, −2.15, −115.04), (−11.77, 48.20, −85.43), (0.28, 1.55, −20.79) | 2.13, 1.66, 1.68 | 0.58° |
+
+Every marker is labeled correctly and within 2.2 mm, and Task 1 on the
+localized markers recovers each rotation within $1.6^\circ$. The fitted
+model matches the readouts to the noise level (RMS 0.03–0.05), yet all four
+files share an offset of about $+1.1$ mm in x and $+1.4$ mm in z. That is the
+localization uncertainty the handout describes, not a fitting error: on
+simulated readouts with known positions the same code is within 0.3 mm
+without noise and 1.8 mm with real-data noise and a weak marker. An offset
+this size uses half of the 3 mm targeting budget from Task 4, so in practice
+it should be calibrated out, for example with Case 1 as a reference.
+[figures/marker_localization.png](figures/marker_localization.png) overlays
+the fitted model, localized markers and predictions on all twelve readouts.
+
 ## Course references
 
-- **HW-Robot-Nav**, pp. 1–3 and 7, defines the model, Tasks 1–4, and their rubric.
+- **HW-Robot-Nav**, pp. 1–5 and 7–8, defines the model, Tasks 1–6, the
+  readout data, and the rubric.
 - **Math Primer Part 1**, pp. 7, 17, 22, and 42, covers cylindrical coordinates,
   line and sphere geometry, and a frame from three points. **Part 2**,
   pp. 16–23 and 34–37, covers axial rotations and homogeneous frame changes.
