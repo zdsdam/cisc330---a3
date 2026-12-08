@@ -297,5 +297,7 @@ if __name__ == "__main__":
     ax.set_title("Central needle angle")
     ax.legend(fontsize=7)
     plt.tight_layout()
+    import os
+    os.makedirs("figures", exist_ok=True)
     plt.savefig("figures/needle_calibration.png", dpi=110)
     print("\nsaved figures/needle_calibration.png")
