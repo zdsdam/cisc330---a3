@@ -302,6 +302,168 @@ it should be calibrated out, for example with Case 1 as a reference.
 [figures/marker_localization.png](figures/marker_localization.png) overlays
 the fitted model, localized markers and predictions on all twelve readouts.
 
+
+## Task 7 — Targeting Error Simulation
+
+`targeting_error_simulation.py` estimates the maximum allowable
+Gaussian marker-localization error using the existing registration,
+geometry, workspace and inverse-kinematics functions.
+
+The MRI and robot home frames are assumed to coincide. Independent
+zero-mean Gaussian noise with standard deviation sigma is added to
+each coordinate of the three reference markers. Registration is
+recomputed for every Monte Carlo trial.
+
+TRE is the Euclidean distance between the estimated and true target
+positions. The selected acceptance criterion is:
+
+    95th-percentile Euclidean TRE <= 3 mm
+
+All spatial quantities are expressed in millimetres. Sigma represents
+the standard deviation of an individual marker coordinate, not the
+magnitude of the complete 3D marker error.
+
+### Simulation settings
+
+| Parameter | Value |
+|---|---|
+| Prostate centre | (0, -55, 55) mm |
+| Prostate radius | 30 mm |
+| Workspace search trials | 3,000 |
+| Reference search sigma | 1 mm |
+| Global resolutions | 10, 5, 2.5 mm |
+| Local resolutions | 1, 0.5 mm |
+| Sweep trials per sigma | 20,000 |
+| Initial sigma | 0 mm |
+| Coarse sigma increment | 0.1 mm |
+| Boundary refinement tolerance | 0.001 mm |
+| Independent validation trials | 50,000 |
+| Search seed | 3307 |
+| Sweep seed | 3308 |
+| Validation seed | 3309 |
+
+### Run Task 7
+
+From the repository root, with the existing Python environment
+activated:
+
+```bash
+python -m unittest -v test_targeting_error_simulation
+python targeting_error_simulation.py
+```
+
+The Task 7 test suite contains 14 automated tests. All 14 passed
+during execution in the ChatGPT Python environment.
+
+### Estimated best and worst targets
+
+The following numerical estimates were obtained using a reference
+sigma of 1 mm.
+
+| Target | x (mm) | y (mm) | z (mm) | P95 TRE (mm) |
+|---|---:|---:|---:|---:|
+| Best | 1.244 | -45.011 | 26.739 | 5.525 |
+| Worst | 1.728 | -66.294 | 82.739 | 8.686 |
+
+The final spatial refinement changed the best and worst P95 TRE
+values by approximately 0.0131 mm and 0.0063 mm, respectively.
+
+The corresponding locations shifted by approximately 1.8235 mm
+and 0.5088 mm. The TRE estimates are relatively stable, but the
+coordinates are numerical approximations rather than exact
+global extrema.
+
+### Gaussian noise sweep
+
+| Sigma (mm) | Best P95 TRE (mm) | Worst P95 TRE (mm) |
+|---:|---:|---:|
+| 0.0 | 0.000 | 0.000 |
+| 0.1 | 0.556 | 0.867 |
+| 0.2 | 1.111 | 1.736 |
+| 0.3 | 1.668 | 2.606 |
+| 0.4 | 2.222 | 3.477 |
+| 0.5 | 2.776 | 4.342 |
+| 0.6 | 3.331 | 5.212 |
+
+### Maximum allowable marker-localization error
+
+The worst target determines the overall estimated tolerance.
+
+| Boundary | Sigma (mm) | Worst P95 TRE (mm) |
+|---|---:|---:|
+| Passing | 0.34453125 | 2.993552 |
+| Failing | 0.34531250 | 3.000337 |
+
+Estimated maximum allowable per-coordinate sigma: approximately
+**0.345 mm**.
+
+The numerical bracket width is 0.00078125 mm. This bracket
+describes the resolution of the original Monte Carlo sweep,
+not a statistical confidence interval.
+
+### Independent validation
+
+| Sigma (mm) | Worst P95 TRE (mm) | Success probability |
+|---:|---:|---:|
+| 0.344531 | 2.98874 | 95.130% |
+| 0.345313 | 2.99550 | 95.060% |
+| 0.327305 | 2.83950 | 96.414% |
+
+Both original boundary values passed independent validation.
+Their 95% Wilson confidence intervals include 95%, demonstrating
+Monte Carlo uncertainty near the acceptance threshold.
+
+A 5% reduction from the estimated passing sigma produced a
+success probability of 96.414%, with a 95% Wilson confidence
+interval of 96.247% to 96.573% at the evaluated worst target.
+
+This provides stronger statistical support for the reduced
+sigma under the assumed simulation model.
+
+The tolerance remains an estimate based on finite spatial
+sampling, Gaussian marker noise and ideal robot motion.
+
+### Generated numerical results
+
+- `data/task7_summary.json`
+- `data/task7_workspace_search.csv`
+- `data/task7_sigma_sweep.csv`
+- `data/task7_boundary_refinement.csv`
+- `data/task7_validation.csv`
+
+### Figures
+
+#### Targeting error versus marker noise
+
+![Targeting error simulation](figures/targeting_error_simulation.png)
+
+#### Targeting success probability
+
+![Targeting success probability](figures/targeting_success_probability.png)
+
+#### Workspace targeting error
+
+![Workspace targeting error](figures/targeting_error_workspace.png)
+
+#### Spatial convergence
+
+![Spatial convergence](figures/targeting_error_convergence.png)
+
+### Verification and AI assistance
+
+The automated tests cover registration consistency, zero-noise
+TRE, Gaussian noise, known translations, workspace sampling,
+spatial refinement, statistical calculations, boundary
+refinement, independent validation and output generation.
+
+All 14 tests passed in the ChatGPT Python environment.
+
+ChatGPT assisted with simulation design, implementation,
+verification, execution, visualization and interpretation.
+The reported results were obtained from the exported simulation
+outputs.
+
+
 ## Course references
 
 - **HW-Robot-Nav**, pp. 1–5 and 7–8, defines the model, Tasks 1–6, the
