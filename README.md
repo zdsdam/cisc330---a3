@@ -449,19 +449,6 @@ sampling, Gaussian marker noise and ideal robot motion.
 
 ![Spatial convergence](figures/targeting_error_convergence.png)
 
-### Verification and AI assistance
-
-The automated tests cover registration consistency, zero-noise
-TRE, Gaussian noise, known translations, workspace sampling,
-spatial refinement, statistical calculations, boundary
-refinement, independent validation and output generation.
-
-All 14 tests passed in the ChatGPT Python environment.
-
-ChatGPT assisted with simulation design, implementation,
-verification, execution, visualization and interpretation.
-The reported results were obtained from the exported simulation
-outputs.
 
 
 ## Course references
