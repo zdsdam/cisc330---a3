@@ -1,5 +1,5 @@
 """
-Shared rigid geometry from CISC/CMPE 330 Assignment 2.
+Shared rigid geometry from CISC/CMPE 330 Assignment 2
 
 PDF references
   * MathPrimer-Part1.pdf, p. 42, constructs the marker frame.

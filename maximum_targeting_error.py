@@ -1,5 +1,5 @@
 """
-maximum_targeting_error.py — compute the error limit for full lesion coverage.
+maximum_targeting_error.py — compute the error limit for full lesion coverage
 
 Inputs (from the assignment)
   ABLATION_DIAMETER_MM  12 mm, centered at the actual needle tip

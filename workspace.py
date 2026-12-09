@@ -1,5 +1,5 @@
 """
-workspace.py — compute the joint ranges needed to reach the prostate sphere.
+workspace.py — compute the joint ranges needed to reach the prostate sphere
 
 Inputs and assumptions
   shaft radius     15 mm

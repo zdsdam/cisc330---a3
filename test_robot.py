@@ -1,5 +1,5 @@
 """
-Ground-truth checks for Tasks 1–4. Run with python -m unittest -v.
+Ground-truth checks for Tasks 1–4. Run with python -m unittest -v
 
 PDF reference
   * HW-Robot-Nav.pdf, pp. 2–3 and 7, gives the model inputs, required test

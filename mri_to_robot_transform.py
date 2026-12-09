@@ -1,5 +1,5 @@
 """
-mri_to_robot_transform.py — compute the MRI-to-robot frame transform.
+mri_to_robot_transform.py — compute the MRI-to-robot frame transform
 
 Inputs (from the assignment)
   markers_mri  M1, M2, M3 observed in MRI coordinates (mm), one per row

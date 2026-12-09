@@ -1,5 +1,5 @@
 """
-inverse_kinematics.py — solve the robot's forward and inverse kinematics.
+inverse_kinematics.py — solve the robot's forward and inverse kinematics
 
 Inputs (from the assignment)
   translation_mm   signed translation t along the shaft's +z axis (mm)
