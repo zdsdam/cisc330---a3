@@ -449,6 +449,54 @@ sampling, Gaussian marker noise and ideal robot motion.
 
 ![Spatial convergence](figures/targeting_error_convergence.png)
 
+## Task 8 — Targeting Workflow
+
+`targeting_workflow.py` simulates targeting three lesions with coincident
+MRI and robot home frames:
+
+- T1 = (−10, −50, 55) mm
+- T2 = (10, −60, 55) mm
+- T3 = (10, −55, 40) mm
+
+It reuses the existing inverse and forward kinematics to calculate joint
+settings and verify the achieved needle-tip positions. It also predicts
+M1–M3 positions in the fixed MRI frame after shaft translation and rotation.
+
+The insertion coordinate d follows Task 3's convention. Physical needle
+travel is √2 × d. Needle insertion and spin do not move M1–M3.
+
+### Run
+
+From the repository root, with dependencies installed:
+
+```bash
+python -m unittest -v test_targeting_workflow
+python targeting_workflow.py
+```
+
+### Results
+
+| Target | Translation (mm) | Rotation (°) | Depth d (mm) | Needle travel (mm) |
+|---|---:|---:|---:|---:|
+| T1 | 4.010 | −11.310 | 50.990 | 72.111 |
+| T2 | −5.828 | 9.462 | 60.828 | 86.023 |
+| T3 | −15.902 | 10.305 | 55.902 | 79.057 |
+
+All three achieved tip positions match their targets within numerical
+precision. Numerical results are recorded in `data/task8_results.csv`.
+The Home, T1, T2 and T3 figures are stored in `figures/`.
+
+### MRI verification
+
+In a physical experiment, localize M1–M3 after shaft motion and compare
+their observed positions with the predictions before inserting the needle.
+After insertion, acquire cross-sectional MRI and compare the observed
+needle tip with the target.
+
+The figures demonstrate ideal geometric targeting. No physical phantom
+experiment or MRI acquisition was performed. The spherical prostate and
+illustrative shaft do not reproduce the phantom's full anatomy.
+
 
 
 ## Course references
